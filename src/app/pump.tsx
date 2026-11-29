@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { Pause, Play, Square } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { VolumeEntry } from '@/components/sessions';
-import { Button, CloseButton, confirm, Segmented } from '@/components/ui';
+import { Button, confirm, ModalScreen, Segmented } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { radius, screenPadding, spacing } from '@/constants/spacing';
 import { textStyles } from '@/constants/typography';
@@ -81,75 +80,56 @@ export default function PumpSession() {
   const status = !active ? 'Ready' : active.pausedAt ? 'Paused' : 'Pumping';
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.header}>
-          <Text style={styles.title}>Pumping session</Text>
-          <CloseButton onPress={() => router.back()} />
-        </View>
-
-        {active?.stoppedAt ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text style={styles.summary}>
-              {formatClock(elapsed)} · {SIDES.find((s) => s.value === active.side)?.label}
+    <ModalScreen title="Pumping session" onClose={() => router.back()}>
+      {active?.stoppedAt ? (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={styles.summary}>
+            {formatClock(elapsed)} · {SIDES.find((s) => s.value === active.side)?.label}
+          </Text>
+          <VolumeEntry unit={unit} onSave={save} onDiscard={discard} />
+        </ScrollView>
+      ) : (
+        <View style={[styles.content, styles.flex]}>
+          <View style={styles.timerArea}>
+            <View style={[styles.chip, active?.pausedAt ? styles.chipPaused : null]}>
+              <Text style={styles.chipText}>{status}</Text>
+            </View>
+            <Text style={styles.timer} accessibilityRole="timer">
+              {formatClock(elapsed)}
             </Text>
-            <VolumeEntry unit={unit} onSave={save} onDiscard={discard} />
-          </ScrollView>
-        ) : (
-          <View style={[styles.content, styles.flex]}>
-            <View style={styles.timerArea}>
-              <View style={[styles.chip, active?.pausedAt ? styles.chipPaused : null]}>
-                <Text style={styles.chipText}>{status}</Text>
-              </View>
-              <Text style={styles.timer} accessibilityRole="timer">
-                {formatClock(elapsed)}
-              </Text>
-            </View>
-
-            <View style={styles.controls}>
-              <Text style={styles.label}>Breast</Text>
-              <Segmented
-                options={SIDES}
-                value={side}
-                onChange={(value) =>
-                  active ? setActive({ ...active, side: value }) : setPendingSide(value)
-                }
-              />
-              {active ? (
-                <>
-                  <Button
-                    label={active.pausedAt ? 'Resume' : 'Pause'}
-                    icon={active.pausedAt ? Play : Pause}
-                    variant="secondary"
-                    onPress={togglePause}
-                  />
-                  <Button label="Stop" icon={Square} onPress={stop} />
-                </>
-              ) : (
-                <Button label="Start" icon={Play} onPress={start} />
-              )}
-            </View>
           </View>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+
+          <View style={styles.controls}>
+            <Text style={styles.label}>Breast</Text>
+            <Segmented
+              options={SIDES}
+              value={side}
+              onChange={(value) =>
+                active ? setActive({ ...active, side: value }) : setPendingSide(value)
+              }
+            />
+            {active ? (
+              <>
+                <Button
+                  label={active.pausedAt ? 'Resume' : 'Pause'}
+                  icon={active.pausedAt ? Play : Pause}
+                  variant="secondary"
+                  onPress={togglePause}
+                />
+                <Button label="Stop" icon={Square} onPress={stop} />
+              </>
+            ) : (
+              <Button label="Start" icon={Play} onPress={start} />
+            )}
+          </View>
+        </View>
+      )}
+    </ModalScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: screenPadding,
-    paddingVertical: spacing.xs,
-  },
-  title: { ...textStyles.subheading, color: colors.textPrimary },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl, gap: spacing.xl },
   summary: { ...textStyles.label, color: colors.textSecondary, marginTop: spacing.md },
   timerArea: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },

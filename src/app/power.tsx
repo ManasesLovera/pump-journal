@@ -2,12 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Pause, Play } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { VolumeEntry } from '@/components/sessions';
-import { Button, CloseButton, confirm } from '@/components/ui';
+import { Button, confirm, ModalScreen } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { radius, screenPadding, spacing } from '@/constants/spacing';
 import { textStyles } from '@/constants/typography';
@@ -155,98 +154,88 @@ export default function PowerPumping() {
   const phaseFraction = active ? phaseElapsed / phase.ms : 0;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.header}>
-          <Text style={styles.title}>Power pumping</Text>
-          <CloseButton onPress={() => router.back()} />
-        </View>
+    <ModalScreen title="Power pumping" onClose={() => router.back()}>
+      {active?.stoppedAt ? (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Text style={styles.summary}>Routine finished · {formatClock(elapsed)}</Text>
+          <VolumeEntry
+            unit={unit}
+            onSave={save}
+            onDiscard={async () => {
+              if (await confirm('Discard routine?', 'It will not be saved.', 'Discard')) {
+                await setActive(null);
+                router.back();
+              }
+            }}
+          />
+        </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.routine}>2 rounds of 20 min pumping and 10 min rest · 60 min</Text>
 
-        {active?.stoppedAt ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text style={styles.summary}>Routine finished · {formatClock(elapsed)}</Text>
-            <VolumeEntry
-              unit={unit}
-              onSave={save}
-              onDiscard={async () => {
-                if (await confirm('Discard routine?', 'It will not be saved.', 'Discard')) {
-                  await setActive(null);
-                  router.back();
-                }
-              }}
-            />
-          </ScrollView>
-        ) : (
-          <ScrollView contentContainerStyle={styles.content}>
-            <Text style={styles.routine}>2 rounds of 20 min pumping and 10 min rest · 60 min</Text>
-
-            <View style={[styles.ringCard, isRest && active ? styles.restCard : null]}>
-              <View style={[styles.chip, isRest && active ? styles.restChip : null]}>
-                <Text style={styles.chipText}>
-                  {!active
-                    ? 'Ready'
-                    : active.pausedAt
-                      ? 'Paused'
-                      : `${isRest ? 'Resting' : 'Pumping'} · ${index + 1} of ${PHASES.length}`}
+          <View style={[styles.ringCard, isRest && active ? styles.restCard : null]}>
+            <View style={[styles.chip, isRest && active ? styles.restChip : null]}>
+              <Text style={styles.chipText}>
+                {!active
+                  ? 'Ready'
+                  : active.pausedAt
+                    ? 'Paused'
+                    : `${isRest ? 'Resting' : 'Pumping'} · ${index + 1} of ${PHASES.length}`}
+              </Text>
+            </View>
+            <View style={styles.ring}>
+              <Svg width={SIZE} height={SIZE}>
+                <Circle
+                  cx={SIZE / 2}
+                  cy={SIZE / 2}
+                  r={r}
+                  stroke={colors.surface}
+                  strokeWidth={STROKE}
+                  fill="none"
+                />
+                <Circle
+                  cx={SIZE / 2}
+                  cy={SIZE / 2}
+                  r={r}
+                  stroke={ringColor}
+                  strokeWidth={STROKE}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={circumference * (1 - phaseFraction)}
+                  transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
+                />
+              </Svg>
+              <View style={styles.ringCenter}>
+                <Text style={styles.timer} accessibilityRole="timer">
+                  {formatClock(active ? phaseRemaining : phase.ms)}
+                </Text>
+                <Text style={styles.caption}>
+                  {active ? 'left in this phase' : 'first pumping phase'}
                 </Text>
               </View>
-              <View style={styles.ring}>
-                <Svg width={SIZE} height={SIZE}>
-                  <Circle
-                    cx={SIZE / 2}
-                    cy={SIZE / 2}
-                    r={r}
-                    stroke={colors.surface}
-                    strokeWidth={STROKE}
-                    fill="none"
-                  />
-                  <Circle
-                    cx={SIZE / 2}
-                    cy={SIZE / 2}
-                    r={r}
-                    stroke={ringColor}
-                    strokeWidth={STROKE}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={circumference * (1 - phaseFraction)}
-                    transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-                  />
-                </Svg>
-                <View style={styles.ringCenter}>
-                  <Text style={styles.timer} accessibilityRole="timer">
-                    {formatClock(active ? phaseRemaining : phase.ms)}
-                  </Text>
-                  <Text style={styles.caption}>
-                    {active ? 'left in this phase' : 'first pumping phase'}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.total}>{formatClock(TOTAL_MS - elapsed)} total remaining</Text>
             </View>
+            <Text style={styles.total}>{formatClock(TOTAL_MS - elapsed)} total remaining</Text>
+          </View>
 
-            <Timeline elapsed={elapsed} />
+          <Timeline elapsed={elapsed} />
 
-            {active ? (
-              <View style={styles.controls}>
-                <Button
-                  label={active.pausedAt ? 'Resume' : 'Pause'}
-                  icon={active.pausedAt ? Play : Pause}
-                  onPress={togglePause}
-                />
-                <Button label="Finish and log" variant="secondary" onPress={finishNow} />
-                <Button label="Cancel routine" variant="tertiary" onPress={cancel} />
-              </View>
-            ) : (
-              <Button label="Start" icon={Play} onPress={start} />
-            )}
-          </ScrollView>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          {active ? (
+            <View style={styles.controls}>
+              <Button
+                label={active.pausedAt ? 'Resume' : 'Pause'}
+                icon={active.pausedAt ? Play : Pause}
+                onPress={togglePause}
+              />
+              <Button label="Finish and log" variant="secondary" onPress={finishNow} />
+              <Button label="Cancel routine" variant="tertiary" onPress={cancel} />
+            </View>
+          ) : (
+            <Button label="Start" icon={Play} onPress={start} />
+          )}
+        </ScrollView>
+      )}
+    </ModalScreen>
   );
 }
 
@@ -283,16 +272,6 @@ function Timeline({ elapsed }: { elapsed: number }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: screenPadding,
-    paddingVertical: spacing.xs,
-  },
-  title: { ...textStyles.subheading, color: colors.textPrimary },
   content: { paddingHorizontal: screenPadding, paddingBottom: spacing.xl, gap: spacing.xl },
   summary: { ...textStyles.label, color: colors.textSecondary, marginTop: spacing.md },
   routine: { ...textStyles.label, color: colors.textSecondary, textAlign: 'center' },

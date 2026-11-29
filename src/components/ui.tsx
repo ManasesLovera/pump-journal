@@ -2,6 +2,7 @@ import { X, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -11,7 +12,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  initialWindowMetrics,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { colors } from '@/constants/colors';
 import { radius, screenPadding, spacing, touchTarget } from '@/constants/spacing';
@@ -217,7 +222,50 @@ export function CloseButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/**
+ * Full-screen modal layout with a title and close button. Pads by the device's safe
+ * area explicitly: SafeAreaView can measure zero insets inside iOS full-screen modals,
+ * which put the header under the status bar.
+ */
+export function ModalScreen({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const top = Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
+  const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
+
+  return (
+    <View style={[styles.safe, { paddingTop: top, paddingBottom: bottom }]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <CloseButton onPress={onClose} />
+        </View>
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: screenPadding,
+    paddingVertical: spacing.xs,
+  },
+  modalTitle: { ...textStyles.subheading, color: colors.textPrimary },
   close: {
     width: touchTarget.min,
     height: touchTarget.min,
