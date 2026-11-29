@@ -179,11 +179,11 @@ re-signs the app every 7 days. EAS Update and Expo Go are free.
 
    This installed `expo-updates` and added to `app.json`:
 
-   | Field                 | Value                            | Purpose                                       |
-   | --------------------- | -------------------------------- | --------------------------------------------- |
-   | `extra.eas.projectId` | The EAS project ID               | Links the project to the Expo account         |
-   | `updates.url`         | `https://u.expo.dev/<projectId>` | Where published updates are served from       |
-   | `runtimeVersion`      | `{ "policy": "appVersion" }`     | Ties updates to `version` (currently `1.0.0`) |
+   | Field                 | Value                            | Purpose                                    |
+   | --------------------- | -------------------------------- | ------------------------------------------ |
+   | `extra.eas.projectId` | The EAS project ID               | Links the project to the Expo account      |
+   | `updates.url`         | `https://u.expo.dev/<projectId>` | Where published updates are served from    |
+   | `runtimeVersion`      | `"1.0.0"` (pinned since 1.0.1)   | Which updates the phone accepts; see below |
 
    These values are public identifiers, not secrets, and are safe to commit.
 
@@ -231,8 +231,10 @@ npx eas-cli@latest update:list
 
 - **Free plan:** EAS Update does not use EAS Build credits. The free plan covers 1,000
   monthly active users and 100 GiB of bandwidth; one phone uses a tiny fraction.
-- **Keep `version` at `1.0.0`** unless there is a reason to change it. With the
-  `appVersion` policy, changing `version` also changes `runtimeVersion`.
+- **`runtimeVersion` is pinned to `"1.0.0"`.** `update:configure` set it to the
+  `appVersion` policy, which would change it whenever `version` changes and stop the
+  phone from receiving new updates. Pinning it lets `version` (1.0.1, 1.0.2, …) change
+  freely. Only change `runtimeVersion` after a native change, such as an SDK upgrade.
 - **SDK upgrades:** Expo Go on the App Store updates to new Expo SDKs. When it stops
   supporting SDK 58, upgrade the project (`npx expo install expo@latest`, then
   `npx expo install --fix`), test, and publish again.

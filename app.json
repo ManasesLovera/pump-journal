@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pump Journal",
     "slug": "pump-journal",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pumpjournal",
@@ -52,9 +52,7 @@
         "projectId": "ae07ef19-9cb6-4923-9b8d-58c67c840f5a"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/ae07ef19-9cb6-4923-9b8d-58c67c840f5a"
     }
