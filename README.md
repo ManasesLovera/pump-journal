@@ -55,6 +55,8 @@ package, which Expo Go does not include. Haptics use `expo-haptics`.
 
 - **Node.js** 22.13+ or 24.3+ (developed on Node 24 LTS) and **npm**.
 - **Expo Go** installed on your iPhone from the App Store, matching SDK 58.
+- A free **Expo account** ([expo.dev/signup](https://expo.dev/signup)), used to sign in
+  to Expo Go.
 - Your Linux machine and iPhone on the **same Wi-Fi network** (or use tunnel mode, see
   below).
 - No Xcode or Mac is required for development with Expo Go.
@@ -96,22 +98,24 @@ stay compatible with the Expo SDK.
 ## Expo Go Setup (Linux + iPhone)
 
 1. Install **Expo Go** on the iPhone from the App Store.
-2. On Linux, start the dev server:
+2. Create a free Expo account at [expo.dev/signup](https://expo.dev/signup) if you don't
+   have one, then sign in to Expo Go with it.
+3. On Linux, start the dev server:
 
    ```bash
    npm start
    ```
 
-3. Open the iPhone **Camera** app and scan the QR code printed in the terminal; tap the
+4. Open the iPhone **Camera** app and scan the QR code printed in the terminal; tap the
    banner to open the project in Expo Go.
-4. If the phone cannot reach your computer (different networks, firewall, VPN), use a
+5. If the phone cannot reach your computer (different networks, firewall, VPN), use a
    tunnel instead:
 
    ```bash
    npx expo start --tunnel
    ```
 
-5. If a firewall is active on Linux, allow Metro's port, for example with `ufw`:
+6. If a firewall is active on Linux, allow Metro's port, for example with `ufw`:
 
    ```bash
    sudo ufw allow 8081/tcp
