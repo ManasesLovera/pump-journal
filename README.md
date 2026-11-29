@@ -5,9 +5,8 @@ their milk production, keep a consistent pumping schedule and run power pumping
 routines.
 
 > [!IMPORTANT]
-> **Status: project foundation only.** The Expo app, navigation, tooling and design
-> tokens are set up. **No product features are implemented yet** — the app currently
-> launches to a single placeholder screen.
+> **Status: functional MVP.** All core features below work offline on iOS through Expo
+> Go. The app icon, splash artwork and bundle identifier are still placeholders.
 
 ## Product Vision
 
@@ -17,15 +16,19 @@ warm and fast to use with one hand — rather than a clinical medical applicatio
 
 ## Core Features
 
-All features below are **planned**. None are implemented.
+| Feature          | What it does                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Onboarding       | Asks only for the mother's name on first launch                                                                                        |
+| Dashboard        | Greeting, today's volume and session count, average time between sessions, time since last extraction, next reminder, today's sessions |
+| Pumping sessions | Timestamp-based stopwatch with pause/resume, left/right/both side, volume entry (Nothing, 0.5, 1, 1.5, 2 oz or custom)                 |
+| Power pumping    | 20 min pump / 10 min rest, twice (60 min), automatic phase changes, haptics and sound alerts, pause, resume, finish early, cancel      |
+| Reminders        | Local notification a configurable interval (default 2 hours) after the last completed session                                          |
+| History          | Sessions grouped by local day with daily totals; delete with confirmation                                                              |
+| Insights         | Today's overview, last 7 days per-day volume and sessions, bar chart, weekly totals and averages                                       |
+| Settings         | Name, reminders on/off and interval, notification permission, oz/ml units, delete all data                                             |
 
-| Feature           | Planned scope                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Pumping sessions  | Start/stop timer, session duration, volume entry (Nothing, 0.5 oz, 1 oz, custom), optional left/right/both side           |
-| Pumping reminders | Local notification when more than 2 hours (configurable) have passed since the last session                               |
-| Power pumping     | Optional routine — 20 min pump / 10 min rest for 60 min by default — with automatic transitions, pause, resume and cancel |
-| Dashboard         | Today's production, last session, next reminder, quick start, today's history                                             |
-| Insights          | Daily and weekly production, average session duration, session count, trends                                              |
+Volumes are always stored in ounces (`volume_oz`) and converted to ml only for display
+and input.
 
 ## Technology Stack
 
@@ -40,13 +43,13 @@ All features below are **planned**. None are implemented.
 | Local database   | Expo SQLite                               | 58      |
 | Notifications    | Expo Notifications                        | 58      |
 | Icons            | Lucide React Native                       | 1.x     |
-| Charts           | Victory Native (+ React Native Skia)      | 43      |
+| Charts           | Victory Native (+ React Native Skia)      | 42      |
 | Styling          | React Native `StyleSheet` + design tokens | —       |
 | Fonts            | DM Sans, Lora (`@expo-google-fonts`)      | —       |
 | Tooling          | ESLint (`eslint-config-expo`), Prettier   | 9 / 3   |
 
-Zustand, Expo SQLite, Expo Notifications, Lucide and Victory Native are **installed but
-not yet used**.
+Victory Native is pinned to **42.x**: version 43 requires the renamed `react-native-skia`
+package, which Expo Go does not include. Haptics use `expo-haptics`.
 
 ## Prerequisites
 
@@ -119,47 +122,53 @@ developer menu.
 
 > [!NOTE]
 > All current dependencies run in Expo Go. If a future library needs custom native
-> code, the project will move to a development build (`npx eas-cli@latest build
---profile development --platform ios`), which can be built in the cloud from Linux.
+> code, the project will move to a development build
+> (`npx eas-cli@latest build --profile development --platform ios`), which can be built
+> in the cloud from Linux.
 
 ## Project Structure
 
 ```text
 pump-journal/
 ├── src/
-│   ├── app/                  # Expo Router routes (every file is a screen)
-│   │   ├── _layout.tsx       # Root layout: fonts, splash screen, stack navigator
-│   │   └── index.tsx         # Placeholder entry screen
+│   ├── app/                      # Expo Router routes (every file is a screen)
+│   │   ├── _layout.tsx           # Root stack: fonts, data loading, reminder sync
+│   │   ├── onboarding.tsx        # First-launch name prompt
+│   │   ├── pump.tsx              # Pumping session timer + volume entry (modal)
+│   │   ├── power.tsx             # Power pumping routine + volume entry (modal)
+│   │   └── (tabs)/               # Home, History, Insights, Settings
 │   ├── components/
-│   │   ├── ui/               # Design-system primitives (buttons, cards, …) — empty
-│   │   └── shared/           # Composite, app-specific components — empty
-│   ├── constants/
-│   │   ├── colors.ts         # Palette + semantic color tokens
-│   │   ├── typography.ts     # Font families, sizes, text styles
-│   │   └── spacing.ts        # Spacing, radii, touch targets
-│   ├── hooks/                # Custom hooks — empty
-│   ├── services/             # SQLite, notifications, etc. — empty
-│   ├── store/                # Zustand stores — empty
-│   ├── types/                # Shared TypeScript types — empty
-│   └── utils/                # Pure helpers — empty
-├── assets/
-│   ├── expo.icon/            # iOS app icon (placeholder from Expo template)
-│   └── images/               # App icon, splash and favicon (placeholders)
-├── AGENTS.md                 # Guidance for AI coding agents (from Expo template)
-├── DESIGN.md                 # Design system
+│   │   ├── ui.tsx                # Screen, Card, Button, Chip, Segmented, Stat, …
+│   │   └── sessions.tsx          # SessionRow, VolumeEntry
+│   ├── constants/                # Design tokens: colors, typography, spacing
+│   ├── hooks/use-now.ts          # Ticking clock that refreshes on foreground
+│   ├── services/
+│   │   ├── db.ts                 # SQLite schema and queries
+│   │   └── notifications.ts      # Permission, reminder and phase-alert scheduling
+│   ├── store/app.ts              # Zustand snapshot of SQLite data
+│   └── utils/format.ts           # Formatting, units and statistics
+├── metro.config.js               # Web support for expo-sqlite (wasm + headers)
+├── DESIGN.md
 ├── README.md
-├── app.json                  # Expo app configuration
-├── eslint.config.js
-├── .prettierrc.json
-├── package.json
-└── tsconfig.json             # Strict mode, `@/*` → `src/*` path alias
+└── app.json
 ```
 
 Routes live in `src/app/` rather than a root `app/` folder — this is the current Expo
-Router default and keeps all source code under `src/`. Fonts are loaded from the
-`@expo-google-fonts` packages, so there is no `assets/fonts/` folder.
+Router default. Fonts are loaded from the `@expo-google-fonts` packages.
 
-Empty folders contain a `.gitkeep` so they are tracked by git.
+### How Data and Timers Work
+
+- **SQLite is the source of truth.** Two tables: `user_settings` (one row: name,
+  reminder settings, unit and the in-progress timer as JSON) and `pumping_sessions`
+  (ISO 8601 timestamps, indexed by start and end). Zustand holds the last loaded
+  snapshot so screens re-render after every write.
+- **Timers never count in JavaScript.** Elapsed time is computed from stored
+  timestamps (`now - startedAt - pausedMs`), so it stays correct after backgrounding,
+  screen lock or an app restart. An unfinished session reopens automatically on launch.
+- **Notifications are native scheduled notifications.** Saving or deleting a session,
+  changing settings and returning to the foreground all cancel and reschedule the single
+  pending reminder from the last session's end time. Power pumping schedules one
+  notification per phase change.
 
 ## Design System
 
@@ -169,32 +178,22 @@ scale, spacing, component conventions and screen direction. Design tokens live i
 
 ## Roadmap
 
-| Phase               | Scope                                                              | Status  |
-| ------------------- | ------------------------------------------------------------------ | ------- |
-| 0. Foundation       | Expo + TypeScript + Router, tooling, design tokens, docs           | Done    |
-| 1. Data layer       | SQLite schema and migrations, session repository, Zustand stores   | Planned |
-| 2. UI primitives    | Buttons, cards, inputs, chips, timer display, tab bar              | Planned |
-| 3. Pumping sessions | Timer, volume entry, side selection, session history               | Planned |
-| 4. Dashboard        | Today's summary, last session, next reminder, quick start          | Planned |
-| 5. Reminders        | Local notifications, configurable interval, permission flow        | Planned |
-| 6. Power pumping    | Interval routine with transitions, pause/resume/cancel             | Planned |
-| 7. Insights         | Daily/weekly charts and statistics                                 | Planned |
-| 8. Release prep     | App icon and splash, real bundle identifier, EAS build, TestFlight | Planned |
+| Phase           | Scope                                                                       | Status  |
+| --------------- | --------------------------------------------------------------------------- | ------- |
+| 0. Foundation   | Expo + TypeScript + Router, tooling, design tokens, docs                    | Done    |
+| 1. MVP          | Onboarding, sessions, power pumping, reminders, history, insights, settings | Done    |
+| 2. Release prep | App icon and splash, real bundle identifier, EAS build, TestFlight          | Planned |
 
-## Current Status
+## Known Limitations
 
-### Implemented
-
-- Expo SDK 58 project with TypeScript strict mode and Expo Router.
-- Root layout that loads DM Sans and Lora and holds the splash screen until fonts load.
-- A single placeholder screen confirming routing, fonts and tokens work.
-- Centralized design tokens (color, typography, spacing).
-- ESLint, Prettier and validation scripts.
-- `README.md` and `DESIGN.md`.
-
-### Not Implemented
-
-- Every product feature listed under [Core Features](#core-features).
-- Database schema, persistence, state stores, notifications and charts.
-- Final app icon, splash artwork and production bundle identifier
-  (`com.example.pumpjournal` is a placeholder).
+- **Phase alerts and reminders need notification permission.** Without it the app
+  works normally but cannot alert you; the dashboard still shows when the next session
+  is due.
+- **Overdue reminders are not re-sent.** If the reminder time has already passed when
+  the app reconciles, nothing is scheduled; the dashboard shows the overdue state.
+- **No background JavaScript.** Haptics on phase changes only fire while the app is
+  open; in the background the scheduled notification (with sound) does the job.
+- **iOS silent mode and Focus** can mute or hold notification sounds.
+- **Web is for development only.** `npm run web` works for quick checks, but
+  notifications are unavailable and the Insights chart is hidden because Skia needs
+  CanvasKit on web.
