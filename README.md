@@ -30,6 +30,24 @@ warm and fast to use with one hand — rather than a clinical medical applicatio
 Volumes are always stored in ounces (`volume_oz`) and converted to ml only for display
 and input.
 
+## Screenshots
+
+Mobile screens at iPhone size (390 × 844), with example sessions entered in a test
+browser. The weekly bar chart on Insights is drawn natively and only appears on the
+iPhone, so it is not visible here.
+
+| Onboarding                                        | Home                                  | Pumping session                                             |
+| ------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| ![Onboarding](docs/screenshots/01-onboarding.png) | ![Home](docs/screenshots/02-home.png) | ![Pumping session](docs/screenshots/03-pumping-session.png) |
+
+| Volume entry                                          | Power pumping                                           | Power pumping (rest)                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Volume entry](docs/screenshots/04-volume-entry.png) | ![Power pumping](docs/screenshots/05-power-pumping.png) | ![Power pumping rest phase](docs/screenshots/06-power-pumping-rest.png) |
+
+| History                                     | Insights                                      | Settings                                      |
+| ------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
+| ![History](docs/screenshots/07-history.png) | ![Insights](docs/screenshots/08-insights.png) | ![Settings](docs/screenshots/09-settings.png) |
+
 ## Technology Stack
 
 | Category         | Technology                                | Version |
