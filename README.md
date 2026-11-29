@@ -130,6 +130,99 @@ developer menu.
 > (`npx eas-cli@latest build --profile development --platform ios`), which can be built
 > in the cloud from Linux.
 
+## Everyday Use Without a Computer (EAS Update)
+
+The app is used day to day through **Expo Go**, loading a version published with
+**EAS Update**. The code is hosted on Expo's servers, so the phone does not need the
+development computer or `npm start`.
+
+```text
+Development:  iPhone (Expo Go)  ──>  computer running npm start
+Everyday use: iPhone (Expo Go)  ──>  Expo's servers (published with eas update)
+```
+
+This was chosen over an installed app because installing an iPhone app requires the
+paid Apple Developer Program (US$99/year), or a Mac plus a sideloading tool that
+re-signs the app every 7 days. EAS Update and Expo Go are free.
+
+### EAS Update One-Time Setup (Done)
+
+1. Sign in the computer to the Expo account:
+
+   ```bash
+   npx eas-cli@latest login
+   ```
+
+2. Link the project and configure updates:
+
+   ```bash
+   npx eas-cli@latest update:configure
+   ```
+
+   This installed `expo-updates` and added to `app.json`:
+
+   | Field                 | Value                            | Purpose                                       |
+   | --------------------- | -------------------------------- | --------------------------------------------- |
+   | `extra.eas.projectId` | The EAS project ID               | Links the project to the Expo account         |
+   | `updates.url`         | `https://u.expo.dev/<projectId>` | Where published updates are served from       |
+   | `runtimeVersion`      | `{ "policy": "appVersion" }`     | Ties updates to `version` (currently `1.0.0`) |
+
+   These values are public identifiers, not secrets, and are safe to commit.
+
+3. Publish the first version:
+
+   ```bash
+   npx eas-cli@latest update --channel production --message "First version" --environment production
+   ```
+
+   This created the `production` branch on EAS. The bundle is written to `dist/`
+   (git-ignored) before upload.
+
+### Phone Setup (Done)
+
+1. Install **Expo Go** from the App Store.
+2. Sign in to Expo Go with the **same Expo account that owns the project**. Expo Go only
+   opens published projects owned by the signed-in account or one of its organizations.
+3. Open the update's page on expo.dev (the link printed by `eas update`), click
+   **Preview**, and scan the QR code with the iPhone Camera.
+4. From then on, open Pump Journal from Expo Go's project list.
+
+All data (sessions, settings, the running timer) lives in SQLite on the phone, so it is
+not affected by publishing updates.
+
+### Publishing a New Version
+
+After changing the app, validate and publish:
+
+```bash
+npm run validate
+```
+
+```bash
+npx eas-cli@latest update --channel production --message "Describe the change" --environment production
+```
+
+The phone downloads the new version the next time Pump Journal is opened in Expo Go;
+close and reopen it if the change does not appear. To check what is published:
+
+```bash
+npx eas-cli@latest update:list
+```
+
+### EAS Update Notes and Limits
+
+- **Free plan:** EAS Update does not use EAS Build credits. The free plan covers 1,000
+  monthly active users and 100 GiB of bandwidth; one phone uses a tiny fraction.
+- **Keep `version` at `1.0.0`** unless there is a reason to change it. With the
+  `appVersion` policy, changing `version` also changes `runtimeVersion`.
+- **SDK upgrades:** Expo Go on the App Store updates to new Expo SDKs. When it stops
+  supporting SDK 58, upgrade the project (`npx expo install expo@latest`, then
+  `npx expo install --fix`), test, and publish again.
+- **Account:** if Expo Go on the phone is signed out or uses another account, the
+  project will not open. Sign back in with the owner account.
+- **Internet:** the phone needs internet to download a new version. Opening the app
+  fully offline has not been verified.
+
 ## Project Structure
 
 ```text
@@ -186,7 +279,8 @@ scale, spacing, component conventions and screen direction. Design tokens live i
 | --------------- | --------------------------------------------------------------------------- | ------- |
 | 0. Foundation   | Expo + TypeScript + Router, tooling, design tokens, docs                    | Done    |
 | 1. MVP          | Onboarding, sessions, power pumping, reminders, history, insights, settings | Done    |
-| 2. Release prep | App icon and splash, real bundle identifier, EAS build, TestFlight          | Planned |
+| 2. Everyday use | Publish with EAS Update and open in Expo Go without a computer              | Done    |
+| 3. Release prep | App icon and splash, real bundle identifier, paid EAS build (optional)      | Planned |
 
 ## Known Limitations
 
